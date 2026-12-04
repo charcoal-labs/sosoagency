@@ -198,20 +198,6 @@
     cards.forEach(c => { c.hidden = !(cat === 'all' || c.dataset.cat.split(' ').includes(cat)); });
   }
 
-  // Hover preview: short description + prompt over each card's image
-  cards.forEach(c => {
-    const pv = document.createElement('div');
-    pv.className = 'project__preview';
-    pv.setAttribute('aria-hidden', 'true');
-    const p = document.createElement('p');
-    p.textContent = c.dataset.desc;
-    const cta = document.createElement('span');
-    cta.className = 'mono';
-    cta.textContent = 'View case →';
-    pv.append(p, cta);
-    $('.project__media', c).appendChild(pv);
-  });
-
   filterBtns.forEach(btn =>
     btn.addEventListener('click', () => {
       if (btn.classList.contains('is-active')) return;
@@ -606,7 +592,17 @@
         _subject: `New project enquiry — ${name}`,
         _replyto: email,
         _template: 'table',
-        _captcha: 'false'
+        _captcha: 'false',
+        // FormSubmit emails this confirmation to the address in the "email" field
+        _autoresponse:
+          `Hi ${name.split(' ')[0]},\n\n` +
+          `Thanks for reaching out to Soso Creative Agency. We've received your project enquiry and will be in touch within 24 hours.\n\n` +
+          `Here's what you sent us:\n` +
+          `Company: ${f.company.value.trim() || '—'}\n` +
+          `Interested in: ${data.getAll('interest').join(', ') || '—'}\n` +
+          `Budget: ${data.get('budget') || '—'}\n\n` +
+          `${f.message.value.trim()}\n\n` +
+          `Talk soon,\nThe Soso team\n${EMAIL_TO}`
       };
 
       sending = true;

@@ -538,10 +538,10 @@
     auto();
   })();
 
-  /* ---------------- Contact form → email (via FormSubmit) ---------------- */
+  /* ---------------- Contact form → email (via contact.php on the host) ---------------- */
   (() => {
     const EMAIL_TO = 'info@sosocreativeagency.co.za';
-    const ENDPOINT = `https://formsubmit.co/ajax/${EMAIL_TO}`;
+    const ENDPOINT = '/contact.php';
     const HINT = 'Add your name, email and project details to send.';
     const form = $('.form');
     const f = form.elements;
@@ -589,20 +589,7 @@
         interests: data.getAll('interest').join(', ') || '—',
         budget: data.get('budget') || '—',
         message: f.message.value.trim(),
-        _subject: `New project enquiry — ${name}`,
-        _replyto: email,
-        _template: 'table',
-        _captcha: 'false',
-        // FormSubmit emails this confirmation to the address in the "email" field
-        _autoresponse:
-          `Hi ${name.split(' ')[0]},\n\n` +
-          `Thanks for reaching out to Soso Creative Agency. We've received your project enquiry and will be in touch within 24 hours.\n\n` +
-          `Here's what you sent us:\n` +
-          `Company: ${f.company.value.trim() || '—'}\n` +
-          `Interested in: ${data.getAll('interest').join(', ') || '—'}\n` +
-          `Budget: ${data.get('budget') || '—'}\n\n` +
-          `${f.message.value.trim()}\n\n` +
-          `Talk soon,\nThe Soso team\n${EMAIL_TO}`
+        _honey: f._honey.value
       };
 
       sending = true;
@@ -614,28 +601,24 @@
       try {
         const res = await fetch(ENDPOINT, {
           method: 'POST',
+          signal: AbortSignal.timeout(20000),
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload)
         });
         const out = await res.json().catch(() => ({}));
-        if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || `HTTP ${res.status}`);
+        if (!res.ok || out.success !== true) throw new Error(out.message || `HTTP ${res.status}`);
         form.reset();
         setStatus(`Thanks, ${name.split(' ')[0]} — your message is on its way. We’ll be in touch within 24 hours.`, 'ok');
       } catch (err) {
         const reason = String(err?.message || err);
         console.warn('Contact form failed:', reason);
-        if (/activat/i.test(reason)) {
-          // FormSubmit's one-time setup: the first submission sends an "Activate Form" email to EMAIL_TO
-          setStatus(`Almost there — this form needs a one-time activation. Check ${EMAIL_TO} (and spam) for an “Activate Form” email from FormSubmit, click the link, then send again.`, 'error');
-          return;
-        }
         if (location.protocol === 'file:' || /web server/i.test(reason)) {
           setStatus('This page was opened as a local file, so the form can’t send. Open it through a web server (e.g. http://localhost) or the live site. You can also email us at ', 'error');
         } else {
           setStatus('Something went wrong sending your message. Please email us at ', 'error');
         }
         const a = document.createElement('a');
-        a.href = `mailto:${EMAIL_TO}?subject=${encodeURIComponent(payload._subject)}&body=${encodeURIComponent(
+        a.href = `mailto:${EMAIL_TO}?subject=${encodeURIComponent(`New project enquiry — ${name}`)}&body=${encodeURIComponent(
           `Name: ${name}\nEmail: ${email}\nCompany: ${payload.company}\nInterested in: ${payload.interests}\nBudget: ${payload.budget}\n\n${payload.message}`
         )}`;
         a.textContent = EMAIL_TO;
